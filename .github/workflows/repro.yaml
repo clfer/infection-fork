@@ -1,0 +1,162 @@
+# Repro only: the cache key of tests.yaml, before and after the fix, over three successive runs.
+name: Composer cache key repro
+on:
+  push:
+    branches: [ ci-repro-composer-cache-key ]
+permissions:
+  contents: read
+jobs:
+  current-1-first-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: infection/infection
+          ref: be3a1cac443021ef675ca2b2c312f2ddcd633f9d
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: repro-${{ github.run_id }}-current-composer-${{ runner.os }}-8.4-locked }}
+          restore-keys: |
+            repro-${{ github.run_id }}-current-composer-${{ runner.os }}-8.4-locked }}-
+      - shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress 2>&1 | tee install.log
+          echo "RESULT current-1-first-run: $(grep -c -- '- Downloading' install.log) downloaded, phpstan: $(grep -- '- Downloading phpstan/phpstan ' install.log || echo 'from the cache')"
+  current-2-after-lock-update:
+    runs-on: ubuntu-latest
+    needs: current-1-first-run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: infection/infection
+          ref: 6c8ea73c291aef8851b6175be4b07d2b980e27fa
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: repro-${{ github.run_id }}-current-composer-${{ runner.os }}-8.4-locked }}
+          restore-keys: |
+            repro-${{ github.run_id }}-current-composer-${{ runner.os }}-8.4-locked }}-
+      - shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress 2>&1 | tee install.log
+          echo "RESULT current-2-after-lock-update: $(grep -c -- '- Downloading' install.log) downloaded, phpstan: $(grep -- '- Downloading phpstan/phpstan ' install.log || echo 'from the cache')"
+  current-3-next-run:
+    runs-on: ubuntu-latest
+    needs: current-2-after-lock-update
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: infection/infection
+          ref: 6c8ea73c291aef8851b6175be4b07d2b980e27fa
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: repro-${{ github.run_id }}-current-composer-${{ runner.os }}-8.4-locked }}
+          restore-keys: |
+            repro-${{ github.run_id }}-current-composer-${{ runner.os }}-8.4-locked }}-
+      - shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress 2>&1 | tee install.log
+          echo "RESULT current-3-next-run: $(grep -c -- '- Downloading' install.log) downloaded, phpstan: $(grep -- '- Downloading phpstan/phpstan ' install.log || echo 'from the cache')"
+  fixed-1-first-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: infection/infection
+          ref: be3a1cac443021ef675ca2b2c312f2ddcd633f9d
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: repro-${{ github.run_id }}-fixed-composer-${{ runner.os }}-8.4-locked-${{ hashFiles('composer.*') }}
+          restore-keys: |
+            repro-${{ github.run_id }}-fixed-composer-${{ runner.os }}-8.4-locked-
+      - shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress 2>&1 | tee install.log
+          echo "RESULT fixed-1-first-run: $(grep -c -- '- Downloading' install.log) downloaded, phpstan: $(grep -- '- Downloading phpstan/phpstan ' install.log || echo 'from the cache')"
+  fixed-2-after-lock-update:
+    runs-on: ubuntu-latest
+    needs: fixed-1-first-run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: infection/infection
+          ref: 6c8ea73c291aef8851b6175be4b07d2b980e27fa
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: repro-${{ github.run_id }}-fixed-composer-${{ runner.os }}-8.4-locked-${{ hashFiles('composer.*') }}
+          restore-keys: |
+            repro-${{ github.run_id }}-fixed-composer-${{ runner.os }}-8.4-locked-
+      - shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress 2>&1 | tee install.log
+          echo "RESULT fixed-2-after-lock-update: $(grep -c -- '- Downloading' install.log) downloaded, phpstan: $(grep -- '- Downloading phpstan/phpstan ' install.log || echo 'from the cache')"
+  fixed-3-next-run:
+    runs-on: ubuntu-latest
+    needs: fixed-2-after-lock-update
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: infection/infection
+          ref: 6c8ea73c291aef8851b6175be4b07d2b980e27fa
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: repro-${{ github.run_id }}-fixed-composer-${{ runner.os }}-8.4-locked-${{ hashFiles('composer.*') }}
+          restore-keys: |
+            repro-${{ github.run_id }}-fixed-composer-${{ runner.os }}-8.4-locked-
+      - shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress 2>&1 | tee install.log
+          echo "RESULT fixed-3-next-run: $(grep -c -- '- Downloading' install.log) downloaded, phpstan: $(grep -- '- Downloading phpstan/phpstan ' install.log || echo 'from the cache')"
